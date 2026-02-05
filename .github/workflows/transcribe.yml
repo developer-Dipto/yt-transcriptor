@@ -1,0 +1,40 @@
+name: YouTube Transcriptor
+on:
+  workflow_dispatch:
+    inputs:
+      video_url:
+        description: 'YouTube Video URL'
+        required: true
+
+jobs:
+  transcribe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.9'
+
+      - name: Install Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          pip install yt-dlp openai-whisper
+
+      - name: Download Audio
+        run: |
+          yt-dlp -x --audio-format mp3 -o "audio.mp3" "${{ github.event.inputs.video_url }}"
+
+      - name: Generate Transcript
+        run: |
+          # 'base' মডেলটি দ্রুত কাজ করে। আপনি চাইলে 'small' বা 'medium' দিতে পারেন নির্ভুলতার জন্য।
+          whisper audio.mp3 --model base --output_format txt --language English
+
+      - name: Save Transcript
+        uses: actions/upload-artifact@v4
+        with:
+          name: my-transcript
+          path: audio.txt
